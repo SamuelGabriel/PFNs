@@ -44,16 +44,16 @@ class UniformFloatDistConfig(DistributionConfig):
 
     def normalize(self, value: torch.Tensor) -> torch.Tensor:
         if self.log:
-            return (torch.log(value) - torch.log(self.lower)) / (
-                torch.log(self.upper) - torch.log(self.lower)
+            return (torch.log(value) - math.log(self.lower)) / (
+                math.log(self.upper) - math.log(self.lower)
             )
         return (value - self.lower) / (self.upper - self.lower)
 
     def unnormalize(self, encoded_value: torch.Tensor) -> torch.Tensor:
         if self.log:
             return torch.exp(
-                encoded_value * (torch.log(self.upper) - torch.log(self.lower))
-                + torch.log(self.lower)
+                encoded_value * (math.log(self.upper) - math.log(self.lower))
+                + math.log(self.lower)
             )
         return encoded_value * (self.upper - self.lower) + self.lower
 
@@ -143,7 +143,7 @@ class UniformIntegerDistConfig(DistributionConfig):
 
     def unnormalize(self, encoded_value):
         if self.log:
-            return torch.exp(
+            return math.exp(
                 encoded_value * (math.log(self.upper) - math.log(self.lower))
                 + math.log(self.lower)
             )
