@@ -692,3 +692,72 @@ def test_transformer_overfit(attention_between_features):
                     print("Successfully overfit the data!")
                     return
     raise Exception("Failed to overfit the data.")
+
+
+@pytest.mark.parametrize(
+    "multiquery_item_attention_for_test_set",
+    [False, True],
+)
+@torch.inference_mode()
+def test_empty_context_test_items_do_not_attend_to_each_other(
+    multiquery_item_attention_for_test_set,
+):
+    """Test items must not attend to each other when single_eval_pos == 0."""
+    torch.manual_seed(0)
+    model = TableTransformer(
+        ninp=32,
+        nhead=2,
+        nhid=64,
+        nlayers=2,
+        zero_init=False,
+        seed=42,
+        multiquery_item_attention_for_test_set=multiquery_item_attention_for_test_set,
+    )
+    model.eval()
+
+    x_train = torch.empty(1, 0, 3)
+    y_train = torch.empty(1, 0, 1)
+    query = torch.randn(1, 1, 3)
+    other_queries = torch.randn(1, 5, 3) * 10.0
+
+    pred_alone = model(x=x_train, y=y_train, test_x=query)
+    pred_with_others = model(
+        x=x_train,
+        y=y_train,
+        test_x=torch.cat([query, other_queries], dim=1),
+    )
+
+    torch.testing.assert_close(pred_alone, pred_with_others[:, :1])
+
+
+@torch.inference_mode()
+def test_variable_num_features_encoder_fits_on_train_only():
+    """VariableNumFeaturesEncoderStep._fit must inspect only x[:single_eval_pos]."""
+    step = encoders.VariableNumFeaturesEncoderStep(num_features=4)
+
+    # Feature 0 varies in train; feature 1 is constant in train but varies in test.
+    x_alone = torch.tensor(
+        [
+            [[1.0, 0.0]],
+            [[2.0, 0.0]],
+            [[3.0, 0.0]],
+        ]
+    )
+    x_with_extra_test = torch.tensor(
+        [
+            [[1.0, 0.0]],
+            [[2.0, 0.0]],
+            [[3.0, 0.0]],
+            [[4.0, 5.0]],
+        ]
+    )
+
+    out_alone = step({"main": x_alone}, single_eval_pos=2)["main"]
+    assert step.number_of_used_features_.item() == 1
+    out_with_extra = step({"main": x_with_extra_test}, single_eval_pos=2)["main"]
+    assert step.number_of_used_features_.item() == 1
+    torch.testing.assert_close(out_alone, out_with_extra[:3])
+
+    # single_eval_pos=0 must not crash and must not use test items.
+    step({"main": x_with_extra_test}, single_eval_pos=0)
+    assert step.number_of_used_features_.item() == 1
