@@ -552,13 +552,27 @@ class VariableNumFeaturesEncoderStep(SeqEncStep):
         self.normalize_by_sqrt = normalize_by_sqrt
         self.number_of_used_features_ = None
 
-    def _fit(self, x: torch.Tensor, **kwargs: Any) -> None:
+    def _fit(
+        self,
+        x: torch.Tensor,
+        single_eval_pos: int | None = None,
+        **kwargs: Any,
+    ) -> None:
         """Compute the number of used features on the training set.
 
         Args:
             x: The input tensor.
+            single_eval_pos: The position to use for single evaluation.
             **kwargs: Additional keyword arguments (unused).
         """
+        if single_eval_pos is not None:
+            x = x[:single_eval_pos]
+        if x.shape[0] <= 1:
+            self.number_of_used_features_ = torch.ones(
+                (x.shape[1], 1),
+                dtype=torch.long,
+            )
+            return
         sel = (x[1:] == x[0]).sum(0) != (x.shape[0] - 1)
         self.number_of_used_features_ = torch.clip(
             sel.sum(-1).unsqueeze(-1),

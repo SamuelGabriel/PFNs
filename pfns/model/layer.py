@@ -266,6 +266,13 @@ class PerFeatureLayer(Module):
             )
 
         def attn_between_items(x: torch.Tensor) -> torch.Tensor:
+            if (
+                not single_eval_pos
+                and att_src is None
+                and not cache_trainset_representation
+            ):
+                return x
+
             transposed_rope_vals = (
                 rope_vals.transpose(1, 2) if rope_vals is not None else None
             )
