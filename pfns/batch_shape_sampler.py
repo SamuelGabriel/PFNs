@@ -38,6 +38,26 @@ class BatchShapeSamplerConfig(BaseConfig):
 
     seed: int = 42
 
+    def __post_init__(self):
+        super().__post_init__()
+        min_test_instances = self._min_test_instances()
+        if min_test_instances < 1:
+            raise ValueError(
+                f"fixed_num_test_instances must be >= 1, got {self.fixed_num_test_instances}"
+            )
+        if self.min_single_eval_pos > self.max_seq_len - min_test_instances:
+            raise ValueError(
+                f"min_single_eval_pos ({self.min_single_eval_pos}) must be <= "
+                f"max_seq_len - min_test_instances ({self.max_seq_len - min_test_instances})"
+            )
+
+    def _min_test_instances(self) -> int:
+        return (
+            self.fixed_num_test_instances
+            if self.fixed_num_test_instances is not None
+            else 1
+        )
+
     def sample_batch_shape(self, epoch: int, step: int) -> BatchShape:
         # Create deterministic seed based on epoch and step
         seed = self.seed + epoch * 10000 + step
@@ -48,12 +68,7 @@ class BatchShapeSamplerConfig(BaseConfig):
 
         single_eval_pos = rng.randint(
             self.min_single_eval_pos,
-            self.max_seq_len
-            - (
-                self.fixed_num_test_instances
-                if self.fixed_num_test_instances is not None
-                else 0
-            ),
+            self.max_seq_len - self._min_test_instances(),
         )
 
         seq_len = self.max_seq_len
