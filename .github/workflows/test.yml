@@ -30,7 +30,7 @@ jobs:
     - name: Install dependencies with latest PyTorch
       run: |
         uv pip install --pre torch --index-url https://download.pytorch.org/whl/nightly/cpu
-        uv pip install .
+        uv pip install ".[test]"
     - name: Unit tests and coverage -- PFNs
       run: |
         pytest -ra tests/
