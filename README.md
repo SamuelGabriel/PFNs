@@ -30,7 +30,7 @@ pip install -e .
 
 ### Developing
 We use a CI, the parts of which you can run before locally:
-1. Tests: To run tests simply use `pytest tests`.
+1. Tests: Install the test extra with `pip install -e ".[test]"`, then run `pytest tests`.
 2. Formatting: Use `pre-commit` (install with `pip install pre-commit`, then `pre-commit install`) and run manually it with `pre-commit run --all-files --show-diff-on-failure`
 
 
